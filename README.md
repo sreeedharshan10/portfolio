@@ -63,3 +63,12 @@ The form submits to a Cloudflare Worker, which verifies Turnstile and stores the
 5. Verify the deployed form with a real submission, email delivery, retry handling and D1 access. Configure the custom domain and its DNS when available.
 
 `npm run dev` serves the frontend only. To test the complete stack locally, build the site with `VITE_TURNSTILE_SITE_KEY` set, configure a local D1 database and `.dev.vars`, then use `npx wrangler dev`. Use Cloudflare's Turnstile test keys for local testing. Keep `.dev.vars` private.
+
+## Branch workflow
+
+1. Start a feature branch from the latest `dev`: `git switch dev`, `git pull`, then `git switch -c feature/my-change`.
+2. Commit and push the feature branch, then open a pull request into `dev`. Wait for CI to pass before merging.
+3. Open a pull request from `dev` into `main` when the changes are ready for production. CI checks that `dev` is the source branch.
+4. Merge the pull request into `main`. The deploy workflow publishes `main` to the live website; `dev` does not have a separate deployed environment. Manual deployments are also limited to `main`.
+
+Branch protection on GitHub requires a pull request and passing CI for `dev` and `main`. Do not bypass those protections for ordinary changes.

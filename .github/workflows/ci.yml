@@ -8,6 +8,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Require dev as the source for production pull requests
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref }}
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          TARGET_REPOSITORY: ${{ github.repository }}
+        run: test "$SOURCE_BRANCH" = dev && test "$SOURCE_REPOSITORY" = "$TARGET_REPOSITORY"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
