@@ -4,7 +4,7 @@ A portfolio with a dark terminal theme, a slowly pulsing ripple background and s
 Built with React + Vite. No CSS framework and no router library, so the bundle stays small.
 
 ## Run it
-Needs Node.js 18 or newer.
+Needs Node.js 22.19 or newer.
 
     npm install
     npm run dev          # open http://localhost:5173
@@ -53,8 +53,13 @@ One ripple sits behind the whole site. It centres on the element marked
 When you change page it glides to the new spot while the page's content fades in.
 
 ## Contact form
-The form opens the visitor's email app, addressed to `email` in `src/content.js`.
-For a form that sends without opening email, connect it to a service such as Formspree or Netlify Forms.
+The form submits to a Cloudflare Worker, which verifies Turnstile and stores the message in D1. Resend sends a notification, with failed sends retried every 30 minutes. `notification_sent_at` records acceptance by Resend, not delivery to the inbox. Messages can be reviewed in the Cloudflare D1 dashboard. The Worker stores personal data, so configure retention and backups before production use.
 
 ## Publish
-Run `npm run build`, then drag the `dist/` folder onto Netlify Drop, or deploy `dist/` to GitHub Pages.
+1. Create a Cloudflare account, a D1 database named `portfolio-contact`, and a Turnstile widget for the deployed hostname. Replace the database ID in `wrangler.jsonc` with the ID returned by Cloudflare. Configure the recipient and verified sender in `wrangler.jsonc`.
+2. Create a Resend account and a sending-only API key. Configure the Worker secrets `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY` with `npx wrangler secret put <NAME>`. Never commit these values. The Resend test sender supports testing to the account owner. For production, verify a sending domain and update `NOTIFICATION_FROM`.
+3. Set GitHub Actions repository variable `VITE_TURNSTILE_SITE_KEY` to the widget's public site key. Configure `CLOUDFLARE_ACCOUNT_ID` and a scoped `CLOUDFLARE_API_TOKEN` as GitHub Actions secrets. Grant the token the permissions required to deploy Workers and apply D1 migrations.
+4. Once configuration is complete and committed, set repository variable `DEPLOY_ENABLED` to `true`. The deployment workflow applies migrations and deploys on pushes to `main`; it can also be run manually. CI builds on pushes and pull requests.
+5. Verify the deployed form with a real submission, email delivery, retry handling and D1 access. Configure the custom domain and its DNS when available.
+
+`npm run dev` serves the frontend only. To test the complete stack locally, build the site with `VITE_TURNSTILE_SITE_KEY` set, configure a local D1 database and `.dev.vars`, then use `npx wrangler dev`. Use Cloudflare's Turnstile test keys for local testing. Keep `.dev.vars` private.
